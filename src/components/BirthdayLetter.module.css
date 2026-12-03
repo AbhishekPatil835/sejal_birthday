@@ -1,0 +1,329 @@
+.screen {
+	align-items: start;
+	padding: max(var(--space-6), env(safe-area-inset-top)) max(var(--space-4), env(safe-area-inset-right)) max(var(--space-12), env(safe-area-inset-bottom)) max(var(--space-4), env(safe-area-inset-left));
+}
+
+.experience {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	width: min(100%, 58rem);
+	flex-direction: column;
+	align-items: center;
+	margin: 0 auto;
+	text-align: center;
+}
+
+.header {
+	position: relative;
+	width: 100%;
+	margin-bottom: var(--space-6);
+}
+
+.backButton {
+	position: absolute;
+	top: 0;
+	left: 0;
+	display: inline-flex;
+	min-height: 44px;
+	align-items: center;
+	gap: var(--space-2);
+	padding: 0;
+	border: 0;
+	color: var(--color-muted);
+	background: transparent;
+	cursor: pointer;
+	font-size: 0.9375rem;
+}
+
+.backButton:hover {
+	color: var(--color-paper);
+}
+
+.eyebrow {
+	margin: 0 0 var(--space-2);
+	color: var(--color-champagne);
+	font-size: 0.875rem;
+	font-weight: 600;
+}
+
+.heading {
+	margin: 0;
+	color: var(--color-paper);
+	font-family: var(--font-display);
+	font-size: 3.5rem;
+	font-weight: 500;
+	line-height: 1.04;
+	text-wrap: balance;
+}
+
+.contentStage {
+	display: flex;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+}
+
+.envelopeExperience {
+	display: flex;
+	width: min(100%, 36rem);
+	flex-direction: column;
+	align-items: center;
+}
+
+.envelopeStage {
+	position: relative;
+	isolation: isolate;
+	width: 100%;
+	aspect-ratio: 1.58;
+	perspective: 1000px;
+}
+
+.envelopeShadow {
+	position: absolute;
+	right: 4%;
+	bottom: 8%;
+	left: 4%;
+	height: 9%;
+	border-radius: 50%;
+	background: rgb(2 3 14 / 42%);
+	filter: blur(15px);
+}
+
+.envelopeBack {
+	position: absolute;
+	inset: 10% 3% 12%;
+	z-index: 1;
+	border: 1px solid rgb(255 246 230 / 56%);
+	border-radius: 8px;
+	background: linear-gradient(145deg, #f7e6d9 0%, #d9b8c2 100%);
+	box-shadow: 0 22px 48px rgb(3 5 18 / 30%);
+}
+
+.letterInsert {
+	position: absolute;
+	top: 8%;
+	left: 13%;
+	z-index: 2;
+	display: flex;
+	width: 74%;
+	height: 77%;
+	flex-direction: column;
+	align-items: center;
+	gap: 8%;
+	padding-top: 9%;
+	border: 1px solid rgb(97 61 75 / 14%);
+	color: #594350;
+	background: linear-gradient(135deg, #fffdf6 0%, #f7eee3 100%);
+	box-shadow: 0 8px 18px rgb(4 5 18 / 14%);
+	font-family: var(--font-display);
+	font-size: 1.5rem;
+}
+
+.letterInsert i {
+	width: 54%;
+	height: 1px;
+	background: rgb(113 82 96 / 25%);
+}
+
+.envelopeFront {
+	position: absolute;
+	inset: 10% 3% 12%;
+	z-index: 3;
+	border: 1px solid rgb(255 246 230 / 54%);
+	border-radius: 8px;
+	background: linear-gradient(130deg, #ead2c8 0%, #f5e4d7 45%, #c899aa 100%);
+	clip-path: polygon(0 0, 50% 58%, 100% 0, 100% 100%, 0 100%);
+}
+
+.envelopeFlap {
+	position: absolute;
+	inset: 10% 3% 12%;
+	z-index: 4;
+	border: 1px solid rgb(255 246 230 / 70%);
+	border-radius: 8px;
+	background: linear-gradient(145deg, #f6e3d4 0%, #debcc2 100%);
+	clip-path: polygon(0 0, 100% 0, 50% 58%);
+	transform-style: preserve-3d;
+	backface-visibility: visible;
+}
+
+.seal {
+	position: absolute;
+	--seal-half-size: clamp(22px, 6cqw, 32px);
+	top: calc(55.24% - var(--seal-half-size));
+	left: 50%;
+	z-index: 5;
+	display: grid;
+	width: clamp(44px, 12cqw, 64px);
+	 aspect-ratio: 1;
+	place-items: center;
+	border: 1px solid rgb(255 242 222 / 70%);
+	border-radius: 50%;
+	color: #fff3e4;
+	background: radial-gradient(circle at 35% 28%, #e8a2ab 0%, #af546f 68%, #6f344f 100%);
+	box-shadow: 0 5px 13px rgb(54 23 43 / 25%), inset 0 0 0 3px rgb(255 240 224 / 24%);
+	font-family: var(--font-display);
+	font-size: 1.5rem;
+	transform: translateX(-50%);
+}
+
+.openButton {
+	display: inline-flex;
+	min-width: 15rem;
+	min-height: 3.5rem;
+	align-items: center;
+	justify-content: center;
+	margin-top: var(--space-4);
+	padding: 0 var(--space-6);
+	border: 1px solid rgb(255 246 230 / 60%);
+	border-radius: 6px;
+	color: var(--color-night-950);
+	background: linear-gradient(110deg, #ead9ad 0%, #f0d7c5 54%, #e7a0b9 100%);
+	box-shadow: 0 10px 28px rgb(4 5 18 / 28%);
+	cursor: pointer;
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+.continueButton {
+	display: inline-flex;
+	min-height: 3.25rem;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-3);
+	margin-top: var(--space-8);
+	padding: 0 var(--space-6);
+	border: 1px solid rgb(141 93 118 / 36%);
+	border-radius: 5px;
+	color: #59374f;
+	background: rgb(234 217 173 / 26%);
+	cursor: pointer;
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+.openButton[aria-disabled="true"] {
+	cursor: default;
+}
+
+.letterPaper {
+	position: relative;
+	width: min(100%, 44rem);
+	overflow: hidden;
+	border: 1px solid rgb(255 246 230 / 60%);
+	border-radius: 4px;
+	color: #382b39;
+	background:
+		linear-gradient(90deg, transparent 0 3.4rem, rgb(195 132 147 / 12%) 3.45rem 3.5rem, transparent 3.55rem),
+		repeating-linear-gradient(180deg, transparent 0 2.4rem, rgb(122 104 119 / 7%) 2.42rem 2.46rem),
+		radial-gradient(ellipse at 86% 6%, rgb(240 213 173 / 27%), transparent 34%),
+		linear-gradient(145deg, #fffdf7 0%, #f7f0e5 100%);
+	box-shadow: 0 22px 58px rgb(3 5 18 / 32%);
+	text-align: left;
+}
+
+.letterInner {
+	position: relative;
+	padding: clamp(2rem, 6vw, 4rem) clamp(2rem, 8vw, 5rem);
+}
+
+.cornerRule {
+	position: absolute;
+	top: 1.2rem;
+	right: 1.2rem;
+	width: 3.5rem;
+	height: 3.5rem;
+	border-top: 1px solid rgb(168 112 131 / 34%);
+	border-right: 1px solid rgb(168 112 131 / 34%);
+}
+
+.salutation {
+	margin: 0;
+	color: #795a6f;
+	font-family: var(--font-display);
+	font-size: 1.4rem;
+}
+
+.letterHeading {
+	margin: 0 0 var(--space-6);
+	color: #50364c;
+	font-family: var(--font-letter-handwriting), "Segoe Print", cursive;
+	font-size: 3.2rem;
+	font-weight: 500;
+	line-height: 1.15;
+	text-wrap: balance;
+}
+
+.letterBody {
+	color: #493f4a;
+	font-family: var(--font-letter-handwriting), "Segoe Print", cursive;
+	font-size: 1.65rem;
+	line-height: 1.55;
+}
+
+.letterBody p {
+	margin: 0 0 1.15rem;
+}
+
+.closing {
+	margin: var(--space-8) 0 var(--space-2);
+	color: #795a6f;
+	font-family: var(--font-letter-handwriting), "Segoe Print", cursive;
+	font-size: 1.8rem;
+}
+
+.signature {
+	margin: 0;
+	color: #50364c;
+	font-family: var(--font-display);
+	font-size: 1.8rem;
+	font-style: italic;
+}
+
+@media (max-width: 40rem) {
+	.screen {
+		padding-top: max(var(--space-4), env(safe-area-inset-top));
+	}
+
+	.header {
+		margin-bottom: var(--space-4);
+	}
+
+	.backButton {
+		position: relative;
+		margin: 0 auto var(--space-4);
+	}
+
+	.heading {
+		font-size: 2.75rem;
+	}
+
+	.letterInner {
+		padding: 3rem 1.5rem 2rem;
+	}
+
+	.letterBody {
+		font-size: 1.42rem;
+		line-height: 1.5;
+	}
+
+	.letterHeading {
+		font-size: 2.6rem;
+	}
+
+	.letterBody p {
+		margin-bottom: 0.9rem;
+	}
+
+	.continueButton {
+		width: 100%;
+		margin-top: var(--space-6);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.envelopeFlap {
+		transform-style: flat;
+	}
+}

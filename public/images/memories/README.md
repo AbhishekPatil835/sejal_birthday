@@ -1,0 +1,1 @@
+The Memory Gallery uses 1.jpeg, 2.jpeg, 3.jpeg, and 4.jpeg. Update src/data/memories.ts to change the order or captions. 5.jpeg is not currently included in the gallery.

@@ -1,0 +1,185 @@
+.screen {
+	padding: max(var(--space-8), env(safe-area-inset-top)) max(var(--space-4), env(safe-area-inset-right)) max(var(--space-8), env(safe-area-inset-bottom)) max(var(--space-4), env(safe-area-inset-left));
+}
+
+.experience {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	width: min(100%, 58rem);
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+}
+
+.header {
+	position: relative;
+	z-index: 2;
+}
+
+.eyebrow {
+	margin: 0 0 var(--space-2);
+	color: var(--color-champagne);
+	font-size: 0.875rem;
+	font-weight: 600;
+}
+
+.heading {
+	margin: 0;
+	color: var(--color-paper);
+	font-family: var(--font-display);
+	font-size: 3.5rem;
+	font-weight: 500;
+	line-height: 1.04;
+	text-wrap: balance;
+}
+
+.subheading {
+	margin: var(--space-3) 0 0;
+	color: var(--color-muted);
+	font-size: 1rem;
+	line-height: 1.6;
+}
+
+.cakeStage {
+	position: relative;
+	isolation: isolate;
+	container-type: inline-size;
+	width: min(100%, 58rem, 94svh);
+	aspect-ratio: 1000 / 645;
+	margin-top: var(--space-4);
+}
+
+.cakeArtwork {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	display: block;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	pointer-events: none;
+}
+
+.flame {
+	transform-box: fill-box;
+	transform-origin: center bottom;
+	filter: drop-shadow(0 0 8px rgb(255 178 82 / 70%));
+}
+
+.smoke {
+	filter: drop-shadow(0 0 3px rgb(225 217 231 / 34%));
+}
+
+.candleControls {
+	position: absolute;
+	inset: 0;
+	z-index: 5;
+	pointer-events: none;
+}
+
+.candleControl {
+	position: absolute;
+	width: clamp(44px, 5.2cqw, 58px);
+	min-height: 44px;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	cursor: pointer;
+	touch-action: manipulation;
+	transform: translateX(-50%);
+	pointer-events: auto;
+}
+
+.candleControl[aria-disabled="true"] {
+	cursor: default;
+}
+
+.celebration {
+	position: absolute;
+	inset: 0;
+	z-index: 6;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.confettiPiece {
+	position: absolute;
+	width: 7px;
+	height: 13px;
+	border-radius: 2px;
+}
+
+.roseConfetti {
+	background: var(--color-rose);
+}
+
+.lavenderConfetti {
+	background: var(--color-lavender);
+}
+
+.champagneConfetti {
+	background: var(--color-champagne);
+}
+
+.wishButton {
+	display: inline-flex;
+	min-width: 14rem;
+	min-height: 3.25rem;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-3);
+	padding: 0 var(--space-6);
+	border: 1px solid rgb(234 217 173 / 62%);
+	border-radius: 6px;
+	color: var(--color-champagne);
+	background: rgb(255 255 255 / 4%);
+	box-shadow: 0 8px 28px rgb(4 5 18 / 20%);
+	cursor: pointer;
+	font-size: 1rem;
+	font-weight: 600;
+	transition: background-color var(--motion-medium) var(--ease-standard), border-color var(--motion-medium) var(--ease-standard);
+}
+
+.continueButton {
+	margin-top: var(--space-3);
+}
+
+.wishButton:hover:not([aria-disabled="true"]) {
+	border-color: rgb(234 217 173 / 90%);
+	background: rgb(255 255 255 / 8%);
+}
+
+.wishButton[aria-pressed="true"] {
+	color: var(--color-paper);
+	background: rgb(201 184 227 / 12%);
+}
+
+.status {
+	display: grid;
+	min-height: 2rem;
+	place-items: center;
+	margin-top: var(--space-3);
+	color: var(--color-lavender);
+	font-size: 0.9375rem;
+	line-height: 1.5;
+	text-align: center;
+}
+
+@media (max-width: 40rem) {
+	.screen {
+		padding-top: max(var(--space-6), env(safe-area-inset-top));
+		padding-bottom: max(var(--space-6), env(safe-area-inset-bottom));
+	}
+
+	.heading {
+		font-size: 2.75rem;
+	}
+}
+
+@media (max-width: 22rem) {
+	.heading {
+		font-size: 2.35rem;
+	}
+}
