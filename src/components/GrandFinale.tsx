@@ -220,6 +220,7 @@ export default function GrandFinale({ onBack }: GrandFinaleProps) {
 					artwork={publicAsset(birthdayFinale.musicArtwork)}
 					title={birthdayFinale.musicTitle}
 					subtitle={birthdayFinale.musicSubtitle}
+					lyricsSource={publicAsset(birthdayFinale.lyricsPath)}
 				/>
 			</div>
 

@@ -6,4 +6,5 @@ export const birthdayFinale = {
 	musicSubtitle: "A little song, made just for you ❤️",
 	musicArtwork: "/images/memories/5.jpeg",
 	musicPath: "/music/sejal-tu-hi-meri-subah.mp3",
+	lyricsPath: "/music/sejal-tu-hi-meri-subah.lrc",
 };

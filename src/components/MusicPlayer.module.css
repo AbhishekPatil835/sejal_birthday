@@ -261,6 +261,81 @@
 	line-height: 1.4;
 }
 
+.lyricsPanel {
+	margin-top: 1.35rem;
+	padding: 0.85rem 1rem 0.7rem;
+	border-top: 1px solid rgb(234 217 173 / 30%);
+	border-bottom: 1px solid rgb(234 217 173 / 20%);
+	background: linear-gradient(90deg, transparent, rgb(29 24 48 / 68%), transparent);
+}
+
+.lyricsHeader {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 1rem;
+	margin-bottom: 0.45rem;
+	color: var(--color-champagne);
+}
+
+.lyricsHeader h3,
+.lyricsHeader span {
+	margin: 0;
+	font-size: 0.75rem;
+	font-weight: 500;
+}
+
+.lyricsHeader span {
+	color: var(--color-muted);
+}
+
+.lyricsWindow {
+	position: relative;
+	max-height: 10.5rem;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: none;
+	mask-image: linear-gradient(transparent 0%, #000 14%, #000 86%, transparent 100%);
+}
+
+.lyricsWindow::-webkit-scrollbar {
+	display: none;
+}
+
+.lyricLine {
+	margin: 0;
+	padding: 0.28rem 0.4rem;
+	color: var(--color-muted);
+	font-family: var(--font-display);
+	font-size: 1rem;
+	line-height: 1.4;
+	text-align: center;
+	opacity: 0.48;
+	transition: color 250ms ease, opacity 250ms ease, transform 250ms ease;
+}
+
+.lyricSection {
+	color: var(--color-champagne);
+	font-size: 0.75rem;
+	font-weight: 600;
+	text-transform: uppercase;
+}
+
+.activeLyric {
+	color: var(--color-paper);
+	opacity: 1;
+	transform: scale(1.025);
+	text-shadow: 0 0 14px rgb(231 160 185 / 28%);
+}
+
+.lyricsMessage {
+	margin: 0.5rem 0 0;
+	color: var(--color-muted);
+	font-family: var(--font-display);
+	font-size: 0.95rem;
+	text-align: center;
+}
+
 .visuallyHidden {
 	position: absolute;
 	width: 1px;
@@ -317,6 +392,20 @@
 
 	.status {
 		text-align: center;
+	}
+
+	.lyricsPanel {
+		margin-top: 1rem;
+		padding-right: 0.6rem;
+		padding-left: 0.6rem;
+	}
+
+	.lyricsWindow {
+		max-height: 9.5rem;
+	}
+
+	.lyricLine {
+		font-size: 0.95rem;
 	}
 }
 

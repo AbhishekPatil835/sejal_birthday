@@ -10,7 +10,41 @@ type MusicPlayerProps = {
 	artwork: string;
 	title: string;
 	subtitle: string;
+	lyricsSource: string;
 };
+
+type LyricLine = {
+	id: string;
+	time: number;
+	text: string;
+	isSection: boolean;
+};
+
+function parseLrc(contents: string): LyricLine[] {
+	const timestampPattern = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g;
+	const sectionPattern = /^(VERSE|CHORUS|OUTRO|EMOTIONAL BRIDGE)\b/i;
+
+	return contents
+		.split(/\r?\n/)
+		.flatMap((line, lineIndex) => {
+			const timestamps = [...line.matchAll(timestampPattern)];
+			const text = line.replace(timestampPattern, "").trim();
+			if (timestamps.length === 0 || !text) return [];
+
+			return timestamps.map((timestamp, timestampIndex) => {
+				const minutes = Number(timestamp[1]);
+				const seconds = Number(timestamp[2]);
+				const fraction = Number(`0.${timestamp[3] ?? "0"}`);
+				return {
+					id: `${lineIndex}-${timestampIndex}`,
+					time: minutes * 60 + seconds + fraction,
+					text,
+					isSection: sectionPattern.test(text),
+				};
+			});
+		})
+		.sort((first, second) => first.time - second.time);
+}
 
 function formatTime(seconds: number): string {
 	if (!Number.isFinite(seconds) || seconds < 0) return "00:00";
@@ -25,8 +59,10 @@ function formatTime(seconds: number): string {
 		: `${formattedMinutes}:${formattedSeconds}`;
 }
 
-export default function MusicPlayer({ source, artwork, title, subtitle }: MusicPlayerProps) {
+export default function MusicPlayer({ source, artwork, title, subtitle, lyricsSource }: MusicPlayerProps) {
 	const audioRef = useRef<HTMLAudioElement>(null);
+	const lyricsWindowRef = useRef<HTMLDivElement>(null);
+	const lyricRefs = useRef<(HTMLParagraphElement | null)[]>([]);
 	const [isPlaying, setIsPlaying] = useState(false);
 	const [volume, setVolume] = useState(0.55);
 	const [isMuted, setIsMuted] = useState(false);
@@ -38,6 +74,8 @@ export default function MusicPlayer({ source, artwork, title, subtitle }: MusicP
 	const [hasEnded, setHasEnded] = useState(false);
 	const [audioError, setAudioError] = useState("");
 	const [playbackError, setPlaybackError] = useState("");
+	const [lyrics, setLyrics] = useState<LyricLine[]>([]);
+	const [lyricsStatus, setLyricsStatus] = useState<"loading" | "ready" | "unavailable">("loading");
 
 	useEffect(() => {
 		const audio = audioRef.current;
@@ -103,6 +141,28 @@ export default function MusicPlayer({ source, artwork, title, subtitle }: MusicP
 	}, [source]);
 
 	useEffect(() => {
+		const controller = new AbortController();
+
+		fetch(lyricsSource, { signal: controller.signal })
+			.then((response) => {
+				if (!response.ok) throw new Error("Lyrics request failed");
+				return response.text();
+			})
+			.then((contents) => {
+				const parsedLyrics = parseLrc(contents);
+				setLyrics(parsedLyrics);
+				setLyricsStatus(parsedLyrics.length > 0 ? "ready" : "unavailable");
+			})
+			.catch((error: unknown) => {
+				if (error instanceof Error && error.name === "AbortError") return;
+				setLyrics([]);
+				setLyricsStatus("unavailable");
+			});
+
+		return () => controller.abort();
+	}, [lyricsSource]);
+
+	useEffect(() => {
 		if (audioRef.current) audioRef.current.volume = volume;
 	}, [volume]);
 
@@ -139,6 +199,23 @@ export default function MusicPlayer({ source, artwork, title, subtitle }: MusicP
 	const progressPercent = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 	const bufferedPercent = duration > 0 ? Math.min(100, (bufferedTime / duration) * 100) : 0;
 	const status = audioError || playbackError || (isBuffering ? "Buffering song…" : isLoading ? "Loading song…" : hasEnded ? "Song finished" : isPlaying ? "Playing" : "Ready to play");
+	let activeLyricIndex = -1;
+	for (let index = 0; index < lyrics.length && lyrics[index].time <= currentTime; index += 1) {
+		activeLyricIndex = index;
+	}
+
+	useEffect(() => {
+		if (activeLyricIndex < 0) return;
+		const container = lyricsWindowRef.current;
+		const activeLine = lyricRefs.current[activeLyricIndex];
+		if (!container || !activeLine) return;
+
+		const targetTop = activeLine.offsetTop - (container.clientHeight - activeLine.offsetHeight) / 2;
+		container.scrollTo({
+			top: Math.max(0, targetTop),
+			behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+		});
+	}, [activeLyricIndex]);
 
 	return (
 		<section className={styles.player} aria-label="Birthday music player">
@@ -226,6 +303,33 @@ export default function MusicPlayer({ source, artwork, title, subtitle }: MusicP
 				<p className={styles.status} role="status" aria-live="polite">
 					{status}
 				</p>
+
+				<section className={styles.lyricsPanel} aria-label="Synchronized lyrics">
+					<div className={styles.lyricsHeader}>
+						<h3>Lyrics</h3>
+						<span>{lyricsStatus === "loading" ? "Loading…" : lyricsStatus === "unavailable" ? "Lyrics unavailable" : ""}</span>
+					</div>
+					{lyricsStatus === "ready" ? (
+						<div className={styles.lyricsWindow} ref={lyricsWindowRef} role="region" aria-label="Song lyrics">
+							{lyrics.map((line, index) => (
+								<p
+									key={line.id}
+									ref={(element) => {
+										lyricRefs.current[index] = element;
+									}}
+									className={`${styles.lyricLine} ${line.isSection ? styles.lyricSection : ""} ${index === activeLyricIndex ? styles.activeLyric : ""}`}
+									aria-current={index === activeLyricIndex ? "true" : undefined}
+								>
+									{line.text}
+								</p>
+							))}
+						</div>
+					) : lyricsStatus === "unavailable" ? (
+						<p className={styles.lyricsMessage}>Lyrics could not be loaded.</p>
+					) : (
+						<p className={styles.lyricsMessage}>Lyrics will appear here.</p>
+					)}
+				</section>
 			</div>
 		</section>
 	);
