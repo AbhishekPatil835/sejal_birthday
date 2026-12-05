@@ -231,9 +231,10 @@ export default function BirthdayCake({ onContinue }: BirthdayCakeProps) {
 			let baselineCount = 0;
 			let baseline = 0.01;
 			let sustainedSince: number | null = null;
+			let lastMatchingFrame: number | null = null;
 			let lastTrigger = -Infinity;
 			setMicrophoneState("calibrating");
-			setMicrophoneMessage("Listening to the room for a moment...");
+			setMicrophoneMessage("Keep quiet for a moment while the microphone calibrates...");
 
 			const monitor = (now: number) => {
 				if (session !== sessionRef.current) return;
@@ -250,12 +251,12 @@ export default function BirthdayCake({ onContinue }: BirthdayCakeProps) {
 						baseline = Math.max(0.002, baselineSum / baselineCount);
 						baselineCount = 0;
 						setMicrophoneState("listening");
-						setMicrophoneMessage("Microphone is on. Blow gently toward your device.");
+						setMicrophoneMessage("Microphone is on. Blow steadily toward your device.");
 					}
-					const threshold = Math.max(0.018, baseline * (5.5 - sensitivityRef.current * 0.65));
+					const threshold = Math.max(0.025 - sensitivityRef.current * 0.004, baseline * (4.5 - sensitivityRef.current * 0.55));
 					analyser.getFloatFrequencyData(spectrum);
-					const firstBin = Math.max(1, Math.floor(200 * analyser.fftSize / context!.sampleRate));
-					const lastBin = Math.min(spectrum.length, Math.ceil(6000 * analyser.fftSize / context!.sampleRate));
+					const firstBin = Math.max(1, Math.floor(100 * analyser.fftSize / context!.sampleRate));
+					const lastBin = Math.min(spectrum.length, Math.ceil(1600 * analyser.fftSize / context!.sampleRate));
 					let logarithmicPower = 0;
 					let totalPower = 0;
 					for (let index = firstBin; index < lastBin; index += 1) {
@@ -265,16 +266,20 @@ export default function BirthdayCake({ onContinue }: BirthdayCakeProps) {
 					}
 					const binCount = lastBin - firstBin;
 					const flatness = binCount > 0 && totalPower > 0 ? Math.exp(logarithmicPower / binCount) / (totalPower / binCount) : 0;
-					if (rms > threshold && flatness > 0.12 && now - lastTrigger > 1800) {
+					if (rms > threshold && flatness > 0.025 && now - lastTrigger > 1800) {
 						sustainedSince ??= now;
-						if (now - sustainedSince >= 450) {
+						lastMatchingFrame = now;
+						if (now - sustainedSince >= 350) {
 							lastTrigger = now;
 							extinguishAllCandles(true);
 							return;
 						}
 					} else {
-						sustainedSince = null;
-						if (rms < threshold) baseline = baseline * 0.995 + rms * 0.005;
+						if (lastMatchingFrame === null || now - lastMatchingFrame > 100) {
+							sustainedSince = null;
+							lastMatchingFrame = null;
+						}
+						if (rms < threshold * 0.5) baseline = baseline * 0.995 + rms * 0.005;
 					}
 				}
 				frameRef.current = requestAnimationFrame(monitor);
