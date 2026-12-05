@@ -221,6 +221,7 @@ export default function MusicPlayer({ source, artwork, title, subtitle, lyricsSo
 		<section className={styles.player} aria-label="Birthday music player">
 			<audio
 				ref={audioRef}
+				data-personalized-song
 				src={source}
 				preload="metadata"
 			/>

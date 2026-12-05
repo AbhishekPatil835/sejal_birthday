@@ -1,8 +1,9 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, Mic, MicOff, Sparkles, X } from "lucide-react";
+import { ArrowRight, Mic, MicOff, Music2, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { publicAsset } from "@/config/paths";
 import styles from "./BirthdayCake.module.css";
 
 type Candle = {
@@ -90,8 +91,11 @@ export default function BirthdayCake({ onContinue }: BirthdayCakeProps) {
 	const [sensitivity, setSensitivity] = useState(3);
 	const [isBlowing, setIsBlowing] = useState(false);
 	const [settingsOpen, setSettingsOpen] = useState(false);
+	const [tuneStatus, setTuneStatus] = useState<"idle" | "playing" | "ready" | "blocked" | "error">("idle");
 	const settingsButtonRef = useRef<HTMLButtonElement>(null);
 	const settingsDockRef = useRef<HTMLDivElement>(null);
+	const tuneRef = useRef<HTMLAudioElement>(null);
+	const tuneAttemptRef = useRef(0);
 	const litCandlesRef = useRef(new Set(candles.map((candle) => candle.number)));
 	const sensitivityRef = useRef(3);
 	const sessionRef = useRef(0);
@@ -106,6 +110,14 @@ export default function BirthdayCake({ onContinue }: BirthdayCakeProps) {
 	const prefersReducedMotion = useReducedMotion() ?? false;
 	const transitionDuration = prefersReducedMotion ? 0.01 : 0.7;
 	const celebrationReady = litCandles.size === 0;
+
+	useEffect(() => {
+		const audio = tuneRef.current;
+		return () => {
+			tuneAttemptRef.current += 1;
+			audio?.pause();
+		};
+	}, []);
 
 	useEffect(() => {
 		if (settingsOpen) {
@@ -149,6 +161,20 @@ export default function BirthdayCake({ onContinue }: BirthdayCakeProps) {
 		};
 	}, []);
 
+	const playBirthdayTune = () => {
+		const audio = tuneRef.current;
+		if (!audio) return;
+		const attempt = ++tuneAttemptRef.current;
+		document.querySelector<HTMLAudioElement>("audio[data-personalized-song]")?.pause();
+		audio.currentTime = 0;
+		void audio.play().then(() => {
+			if (attempt === tuneAttemptRef.current) setTuneStatus("playing");
+		}).catch((error: unknown) => {
+			if (attempt !== tuneAttemptRef.current) return;
+			setTuneStatus(error instanceof DOMException && error.name === "NotAllowedError" ? "blocked" : "error");
+		});
+	};
+
 	const extinguishAllCandles = (withFlicker = false) => {
 		if (completedRef.current) return;
 		completedRef.current = true;
@@ -160,6 +186,7 @@ export default function BirthdayCake({ onContinue }: BirthdayCakeProps) {
 			setLitCandles(new Set());
 			setIsBlowing(false);
 			flickerTimerRef.current = null;
+			playBirthdayTune();
 		};
 		if (withFlicker && !prefersReducedMotion) {
 			setIsBlowing(true);
@@ -317,6 +344,13 @@ export default function BirthdayCake({ onContinue }: BirthdayCakeProps) {
 			exit={{ opacity: 0, y: -14, scale: 0.99 }}
 			transition={{ duration: transitionDuration, ease: "easeOut" }}
 		>
+			<audio
+				ref={tuneRef}
+				src={publicAsset("/music/happy-birthday.mp3")}
+				preload="none"
+				onEnded={() => setTuneStatus("ready")}
+				onError={() => setTuneStatus("error")}
+			/>
 			<section className={styles.experience} aria-labelledby="cake-title">
 				<header className={styles.header}>
 					<p className={styles.eyebrow}>For your birthday</p>
@@ -533,6 +567,18 @@ export default function BirthdayCake({ onContinue }: BirthdayCakeProps) {
 					</AnimatePresence>
 				</div>
 
+				{celebrationReady && (tuneStatus === "blocked" || tuneStatus === "error") && (
+					<div className={styles.tuneControls}>
+						<button className={styles.tuneButton} type="button" onClick={playBirthdayTune}>
+							<Music2 size={16} aria-hidden="true" />
+							<span>Play birthday tune</span>
+						</button>
+						<p className={styles.tuneStatus} role="status" aria-live="polite">
+							{tuneStatus === "blocked" ? "Tap to play the birthday tune." : tuneStatus === "error" ? "The birthday tune could not be played." : ""}
+						</p>
+					</div>
+				)}
+
 				<AnimatePresence>
 					{celebrationReady && wishMade && (
 						<motion.button
@@ -545,7 +591,10 @@ export default function BirthdayCake({ onContinue }: BirthdayCakeProps) {
 							transition={{ duration: transitionDuration, ease: "easeOut" }}
 							whileHover={prefersReducedMotion ? undefined : { y: -2 }}
 							whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
-							onClick={onContinue}
+							onClick={() => {
+								tuneRef.current?.pause();
+								onContinue();
+							}}
 						>
 							<span>Continue to memories</span>
 							<ArrowRight size={17} strokeWidth={1.8} aria-hidden="true" />
