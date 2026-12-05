@@ -1,8 +1,8 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { ArrowRight, Mic, MicOff, Sparkles, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import styles from "./BirthdayCake.module.css";
 
 type Candle = {
@@ -85,17 +85,211 @@ type BirthdayCakeProps = {
 export default function BirthdayCake({ onContinue }: BirthdayCakeProps) {
 	const [litCandles, setLitCandles] = useState(() => new Set(candles.map((candle) => candle.number)));
 	const [wishMade, setWishMade] = useState(false);
+	const [microphoneState, setMicrophoneState] = useState<"idle" | "requesting" | "calibrating" | "listening" | "error" | "stopped">("idle");
+	const [microphoneMessage, setMicrophoneMessage] = useState("");
+	const [sensitivity, setSensitivity] = useState(3);
+	const [isBlowing, setIsBlowing] = useState(false);
+	const [settingsOpen, setSettingsOpen] = useState(false);
+	const settingsButtonRef = useRef<HTMLButtonElement>(null);
+	const settingsDockRef = useRef<HTMLDivElement>(null);
+	const litCandlesRef = useRef(new Set(candles.map((candle) => candle.number)));
+	const sensitivityRef = useRef(3);
+	const sessionRef = useRef(0);
+	const microphoneActiveRef = useRef(false);
+	const streamRef = useRef<MediaStream | null>(null);
+	const contextRef = useRef<AudioContext | null>(null);
+	const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
+	const analyserRef = useRef<AnalyserNode | null>(null);
+	const frameRef = useRef<number | null>(null);
+	const flickerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const completedRef = useRef(false);
 	const prefersReducedMotion = useReducedMotion() ?? false;
 	const transitionDuration = prefersReducedMotion ? 0.01 : 0.7;
 	const celebrationReady = litCandles.size === 0;
 
+	useEffect(() => {
+		if (settingsOpen) {
+			settingsDockRef.current?.scrollIntoView({
+				block: "nearest",
+				behavior: prefersReducedMotion ? "instant" : "smooth",
+			});
+		}
+	}, [settingsOpen, prefersReducedMotion]);
+
+	const stopMicrophone = () => {
+		sessionRef.current += 1;
+		microphoneActiveRef.current = false;
+		if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+		frameRef.current = null;
+		sourceRef.current?.disconnect();
+		analyserRef.current?.disconnect();
+		sourceRef.current = null;
+		analyserRef.current = null;
+		streamRef.current?.getTracks().forEach((track) => track.stop());
+		streamRef.current = null;
+		const context = contextRef.current;
+		contextRef.current = null;
+		if (context && context.state !== "closed") void context.close().catch(() => {});
+	};
+
+	useEffect(() => {
+		const handleVisibilityChange = () => {
+			if (document.hidden && microphoneActiveRef.current) {
+				stopMicrophone();
+				setMicrophoneState((state) => state === "requesting" || state === "calibrating" || state === "listening" ? "stopped" : state);
+				setMicrophoneMessage("Microphone stopped when the page was hidden. You can enable it again.");
+			}
+		};
+
+		document.addEventListener("visibilitychange", handleVisibilityChange);
+		return () => {
+			document.removeEventListener("visibilitychange", handleVisibilityChange);
+			stopMicrophone();
+			if (flickerTimerRef.current !== null) clearTimeout(flickerTimerRef.current);
+		};
+	}, []);
+
+	const extinguishAllCandles = (withFlicker = false) => {
+		if (completedRef.current) return;
+		completedRef.current = true;
+		stopMicrophone();
+		setMicrophoneState("stopped");
+		setMicrophoneMessage("Microphone is off.");
+		const finish = () => {
+			litCandlesRef.current = new Set();
+			setLitCandles(new Set());
+			setIsBlowing(false);
+			flickerTimerRef.current = null;
+		};
+		if (withFlicker && !prefersReducedMotion) {
+			setIsBlowing(true);
+			flickerTimerRef.current = setTimeout(finish, 200);
+		} else {
+			finish();
+		}
+	};
+
 	const extinguishCandle = (candleNumber: number) => {
-		setLitCandles((currentCandles) => {
-			if (!currentCandles.has(candleNumber)) return currentCandles;
-			const nextCandles = new Set(currentCandles);
-			nextCandles.delete(candleNumber);
-			return nextCandles;
-		});
+		if (completedRef.current || !litCandlesRef.current.has(candleNumber)) return;
+		const nextCandles = new Set(litCandlesRef.current);
+		nextCandles.delete(candleNumber);
+		if (nextCandles.size === 0) {
+			extinguishAllCandles();
+			return;
+		}
+		litCandlesRef.current = nextCandles;
+		setLitCandles(nextCandles);
+	};
+
+	const enableMicrophone = async () => {
+		if (completedRef.current || microphoneState === "requesting") return;
+		if (!window.isSecureContext) {
+			setMicrophoneState("error");
+			setMicrophoneMessage("Microphone access requires HTTPS or localhost. You can still tap the candles.");
+			return;
+		}
+		const AudioContextClass = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+		if (!navigator.mediaDevices?.getUserMedia || !AudioContextClass) {
+			setMicrophoneState("error");
+			setMicrophoneMessage("Microphone access is not supported in this browser. You can still tap the candles.");
+			return;
+		}
+
+		stopMicrophone();
+		const session = sessionRef.current;
+		microphoneActiveRef.current = true;
+		setMicrophoneState("requesting");
+		setMicrophoneMessage("Waiting for microphone permission...");
+		let stream: MediaStream | null = null;
+		let context: AudioContext | null = null;
+		try {
+			stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
+			if (session !== sessionRef.current || document.hidden) {
+				stream.getTracks().forEach((track) => track.stop());
+				return;
+			}
+			streamRef.current = stream;
+			context = new AudioContextClass();
+			contextRef.current = context;
+			if (context.state === "suspended") await context.resume();
+			if (session !== sessionRef.current || document.hidden) {
+				stream.getTracks().forEach((track) => track.stop());
+				if (context.state !== "closed") void context.close().catch(() => {});
+				return;
+			}
+			const analyser = context.createAnalyser();
+			analyser.fftSize = 2048;
+			analyser.smoothingTimeConstant = 0.2;
+			const source = context.createMediaStreamSource(stream);
+			source.connect(analyser);
+			sourceRef.current = source;
+			analyserRef.current = analyser;
+			const samples = new Float32Array(analyser.fftSize);
+			const spectrum = new Float32Array(analyser.frequencyBinCount);
+			let startedAt: number | null = null;
+			let baselineSum = 0;
+			let baselineCount = 0;
+			let baseline = 0.01;
+			let sustainedSince: number | null = null;
+			let lastTrigger = -Infinity;
+			setMicrophoneState("calibrating");
+			setMicrophoneMessage("Listening to the room for a moment...");
+
+			const monitor = (now: number) => {
+				if (session !== sessionRef.current) return;
+				startedAt ??= now;
+				analyser.getFloatTimeDomainData(samples);
+				let energy = 0;
+				for (const sample of samples) energy += sample * sample;
+				const rms = Math.sqrt(energy / samples.length);
+				if (now - startedAt < 1200) {
+					baselineSum += rms;
+					baselineCount += 1;
+				} else {
+					if (baselineCount > 0) {
+						baseline = Math.max(0.002, baselineSum / baselineCount);
+						baselineCount = 0;
+						setMicrophoneState("listening");
+						setMicrophoneMessage("Microphone is on. Blow gently toward your device.");
+					}
+					const threshold = Math.max(0.018, baseline * (5.5 - sensitivityRef.current * 0.65));
+					analyser.getFloatFrequencyData(spectrum);
+					const firstBin = Math.max(1, Math.floor(200 * analyser.fftSize / context!.sampleRate));
+					const lastBin = Math.min(spectrum.length, Math.ceil(6000 * analyser.fftSize / context!.sampleRate));
+					let logarithmicPower = 0;
+					let totalPower = 0;
+					for (let index = firstBin; index < lastBin; index += 1) {
+						const power = Math.max(1e-12, 10 ** (spectrum[index] / 10));
+						logarithmicPower += Math.log(power);
+						totalPower += power;
+					}
+					const binCount = lastBin - firstBin;
+					const flatness = binCount > 0 && totalPower > 0 ? Math.exp(logarithmicPower / binCount) / (totalPower / binCount) : 0;
+					if (rms > threshold && flatness > 0.12 && now - lastTrigger > 1800) {
+						sustainedSince ??= now;
+						if (now - sustainedSince >= 450) {
+							lastTrigger = now;
+							extinguishAllCandles(true);
+							return;
+						}
+					} else {
+						sustainedSince = null;
+						if (rms < threshold) baseline = baseline * 0.995 + rms * 0.005;
+					}
+				}
+				frameRef.current = requestAnimationFrame(monitor);
+			};
+			frameRef.current = requestAnimationFrame(monitor);
+		} catch (error) {
+			stream?.getTracks().forEach((track) => track.stop());
+			if (context && context.state !== "closed") void context.close().catch(() => {});
+			if (session !== sessionRef.current) return;
+			stopMicrophone();
+			setMicrophoneState("error");
+			setMicrophoneMessage(error instanceof DOMException && (error.name === "NotAllowedError" || error.name === "SecurityError")
+				? "Microphone permission was denied. You can still tap the candles."
+				: "Microphone could not be started. You can still tap the candles.");
+		}
 	};
 
 	const makeWish = () => {
@@ -122,7 +316,7 @@ export default function BirthdayCake({ onContinue }: BirthdayCakeProps) {
 				<header className={styles.header}>
 					<p className={styles.eyebrow}>For your birthday</p>
 					<h1 className={styles.heading} id="cake-title">Make a wish, Sejal</h1>
-					<p className={styles.subheading}>Some moments are made for wishing.</p>
+					<p className={styles.subheading}>Close your eyes, make a wish, and blow out the candles! ❤️</p>
 				</header>
 
 				<div className={styles.cakeStage}>
@@ -207,7 +401,7 @@ export default function BirthdayCake({ onContinue }: BirthdayCakeProps) {
 										{isLit ? (
 											<motion.path
 												key={`flame-${candle.number}`}
-												className={styles.flame}
+												className={`${styles.flame} ${isBlowing ? styles.blowing : ""}`}
 												d="M0 -42 C-9 -31 -16 -18 -14 -8 C-12 3 -6 11 0 12 C8 11 15 1 13 -9 C12 -22 5 -34 0 -42Z"
 												fill="url(#candle-flame)"
 												filter="url(#flame-glow)"
@@ -301,6 +495,10 @@ export default function BirthdayCake({ onContinue }: BirthdayCakeProps) {
 					</AnimatePresence>
 				</div>
 
+				<button className={styles.manualButton} type="button" disabled={celebrationReady || isBlowing} onClick={() => extinguishAllCandles()}>
+					Tap to blow out candles
+				</button>
+
 				<motion.button
 					className={styles.wishButton}
 					type="button"
@@ -349,6 +547,73 @@ export default function BirthdayCake({ onContinue }: BirthdayCakeProps) {
 						</motion.button>
 					)}
 				</AnimatePresence>
+
+				<div className={styles.settingsDock} ref={settingsDockRef}>
+					<AnimatePresence initial={false}>
+						{settingsOpen && (
+							<motion.div
+								id="microphone-settings"
+								className={styles.settingsPanel}
+								role="region"
+								aria-label="Microphone settings"
+								initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 6 }}
+								animate={{ opacity: 1, scale: 1, y: 0 }}
+								exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 6 }}
+								transition={{ duration: prefersReducedMotion ? 0.01 : 0.2, ease: "easeOut" }}
+								onKeyDown={(event) => {
+									if (event.key === "Escape") {
+										setSettingsOpen(false);
+										settingsButtonRef.current?.focus();
+									}
+								}}
+							>
+								<div className={styles.settingsHeader}>
+									<h2>Microphone</h2>
+									<button className={styles.closeSettings} type="button" aria-label="Close microphone settings" title="Close microphone settings" onClick={() => {
+										setSettingsOpen(false);
+										settingsButtonRef.current?.focus();
+									}}>
+										<X size={18} aria-hidden="true" />
+									</button>
+								</div>
+								<p className={styles.privacy}>Enable the microphone to detect your breath. Audio is processed locally, never recorded or uploaded.</p>
+								<button className={styles.blowButton} type="button" disabled={celebrationReady || isBlowing || microphoneState === "requesting"} onClick={() => {
+									if (microphoneState === "listening" || microphoneState === "calibrating") {
+										stopMicrophone();
+										setMicrophoneState("stopped");
+										setMicrophoneMessage("Microphone is off.");
+									} else void enableMicrophone();
+								}}>
+									{microphoneState === "listening" || microphoneState === "calibrating" ? <MicOff size={17} aria-hidden="true" /> : <Mic size={17} aria-hidden="true" />}
+									<span>{microphoneState === "listening" || microphoneState === "calibrating" ? "Disable Microphone" : "Enable Microphone 🎤"}</span>
+								</button>
+								<label className={styles.sensitivity}>
+									<span>Blow sensitivity</span>
+									<input type="range" min="1" max="5" step="1" value={sensitivity} disabled={celebrationReady} onChange={(event) => {
+										const value = event.currentTarget.valueAsNumber;
+										sensitivityRef.current = value;
+										setSensitivity(value);
+									}} />
+								</label>
+								<p className={styles.microphoneStatus} role="status" aria-live="polite">{microphoneMessage || "Microphone is off."}</p>
+							</motion.div>
+						)}
+					</AnimatePresence>
+					<motion.button
+						ref={settingsButtonRef}
+						className={styles.settingsButton}
+						type="button"
+						aria-label="Microphone settings"
+						aria-expanded={settingsOpen}
+						aria-controls="microphone-settings"
+						title="Microphone settings"
+						whileHover={prefersReducedMotion ? undefined : { scale: 1.06 }}
+						whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
+						onClick={() => setSettingsOpen((open) => !open)}
+					>
+						<Mic size={21} strokeWidth={1.8} aria-hidden="true" />
+					</motion.button>
+				</div>
 			</section>
 		</motion.main>
 	);

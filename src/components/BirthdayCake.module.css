@@ -67,6 +67,14 @@
 	filter: drop-shadow(0 0 8px rgb(255 178 82 / 70%));
 }
 
+.blowing {
+	animation: blow-flicker 200ms ease-in-out;
+}
+
+@keyframes blow-flicker {
+	50% { opacity: 0.5; }
+}
+
 .smoke {
 	filter: drop-shadow(0 0 3px rgb(225 217 231 / 34%));
 }
@@ -140,6 +148,126 @@
 	font-size: 1rem;
 	font-weight: 600;
 	transition: background-color var(--motion-medium) var(--ease-standard), border-color var(--motion-medium) var(--ease-standard);
+}
+
+.privacy {
+	margin: 0 0 var(--space-3);
+	color: var(--color-muted);
+	font-size: 0.875rem;
+	line-height: 1.5;
+}
+
+.blowButton,
+.manualButton {
+	display: inline-flex;
+	min-height: 44px;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-2);
+	padding: 0 var(--space-4);
+	border: 1px solid rgb(234 217 173 / 45%);
+	border-radius: 6px;
+	color: var(--color-paper);
+	background: rgb(255 255 255 / 5%);
+	cursor: pointer;
+	font-size: 0.875rem;
+}
+
+.blowButton:disabled,
+.manualButton:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.manualButton {
+	margin-bottom: var(--space-3);
+}
+
+.settingsDock {
+	display: flex;
+	width: 100%;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: var(--space-2);
+	margin-top: var(--space-4);
+	scroll-margin-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+}
+
+.settingsButton {
+	display: grid;
+	width: 48px;
+	height: 48px;
+	flex: 0 0 auto;
+	place-items: center;
+	border: 1px solid rgb(234 217 173 / 65%);
+	border-radius: 50%;
+	color: var(--color-champagne);
+	background: #30243f;
+	box-shadow: 0 4px 20px rgb(231 160 185 / 20%);
+	cursor: pointer;
+}
+
+.settingsPanel {
+	width: min(100%, 19rem);
+	padding: var(--space-4);
+	border: 1px solid rgb(234 217 173 / 35%);
+	border-radius: 8px;
+	color: var(--color-paper);
+	background: rgb(25 20 40 / 95%);
+	box-shadow: 0 12px 32px rgb(4 5 18 / 40%);
+	backdrop-filter: blur(16px);
+	text-align: left;
+	transform-origin: bottom right;
+}
+
+.settingsHeader {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-2);
+	margin-bottom: var(--space-2);
+}
+
+.settingsHeader h2 {
+	margin: 0;
+	color: var(--color-champagne);
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+.closeSettings {
+	display: grid;
+	width: 44px;
+	height: 44px;
+	place-items: center;
+	border: 0;
+	border-radius: 50%;
+	color: var(--color-muted);
+	background: transparent;
+	cursor: pointer;
+}
+
+.sensitivity {
+	display: flex;
+	min-height: 44px;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-3);
+	color: var(--color-muted);
+	font-size: 0.875rem;
+}
+
+.sensitivity input {
+	width: min(45%, 8rem);
+	accent-color: var(--color-champagne);
+}
+
+.microphoneStatus {
+	min-height: 1.25rem;
+	margin: 0;
+	color: var(--color-lavender);
+	font-size: 0.875rem;
+	line-height: 1.4;
 }
 
 .continueButton {
